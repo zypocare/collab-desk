@@ -56,7 +56,7 @@
 		list = rows;
 		if (!didInitStage) {
 			didInitStage = true;
-			const hasNew = rows.some((p) => p.status === 'ready' && (!p.approved || !p.email));
+			const hasNew = rows.some((p) => p.status === 'ready' && !p.dm_sent_at && (!p.approved || !p.email));
 			stageFilter = hasNew ? 'new' : 'wishlist';
 		}
 		loaded = true;
@@ -85,8 +85,9 @@
 	};
 
 	const auto = $derived(s.pitch_mode === 'auto');
-	const isNewPitch = (p: Pitch) => p.status === 'ready' && (!p.approved || !p.email);
-	const isQueuedPitch = (p: Pitch) => p.status === 'ready' && !!p.approved && !!p.email;
+	const isNewPitch = (p: Pitch) => p.status === 'ready' && !p.dm_sent_at && (!p.approved || !p.email);
+	const isQueuedPitch = (p: Pitch) => p.status === 'ready' && !p.dm_sent_at && !!p.approved && !!p.email;
+	const isPitchedCard = (p: Pitch) => p.status === 'sent' || (p.status === 'ready' && !!p.dm_sent_at);
 
 	const newList = $derived(
 		list.filter(isNewPitch).sort((a, b) => {
@@ -97,7 +98,7 @@
 		})
 	);
 	const wishlistList = $derived(list.filter((p) => p.status === 'idea' || p.status === 'not_now'));
-	const pitchedList = $derived(list.filter((p) => p.status === 'sent' || isQueuedPitch(p)));
+	const pitchedList = $derived(list.filter((p) => isPitchedCard(p) || isQueuedPitch(p)));
 	const repliedList = $derived(list.filter((p) => p.status === 'replied' || p.status === 'won'));
 
 	const shown = $derived.by(() => {
@@ -256,8 +257,14 @@
 		openOutside(`https://ig.me/m/${encodeURIComponent(h)}`);
 		dmFor = null;
 		const nowIso = new Date().toISOString();
-		list = list.map((x) => (x.id === p.id ? { ...x, dm_sent_at: nowIso } : x));
-		await supabase.from('pitches').update({ dm_sent_at: nowIso }).eq('id', p.id);
+		const nextStatus: Pitch['status'] = p.status === 'replied' || p.status === 'won' ? p.status : 'sent';
+		const patch = {
+			dm_sent_at: nowIso,
+			status: nextStatus,
+			sent_at: p.sent_at || nowIso
+		};
+		list = list.map((x) => (x.id === p.id ? { ...x, ...patch } : x));
+		await supabase.from('pitches').update(patch).eq('id', p.id);
 	}
 
 	const counts = $derived({
@@ -338,12 +345,31 @@
 		load();
 	}
 
+	async function markPitched(p: Pitch) {
+		const nowIso = new Date().toISOString();
+		const patch = { status: 'sent' as const, sent_at: p.sent_at || nowIso };
+		list = list.map((x) => (x.id === p.id ? { ...x, ...patch } : x));
+		await supabase.from('pitches').update(patch).eq('id', p.id);
+		toast(`${p.brand_name} moved to Pitched`, 'check');
+	}
+
 	async function setStatus(p: Pitch, status: Pitch['status']) {
-		await supabase
-			.from('pitches')
-			.update({ status, ...(status === 'replied' ? { replied_at: new Date().toISOString() } : {}) })
-			.eq('id', p.id);
-		load();
+		const nowIso = new Date().toISOString();
+		const patch = {
+			status,
+			...(status === 'replied' ? { replied_at: nowIso, sent_at: p.sent_at || nowIso } : {}),
+			...(status === 'sent' ? { sent_at: p.sent_at || nowIso } : {})
+		};
+		list = list.map((x) => (x.id === p.id ? { ...x, ...patch } : x));
+		await supabase.from('pitches').update(patch).eq('id', p.id);
+		toast(
+			status === 'replied'
+				? `${p.brand_name} moved to Replied`
+				: status === 'sent'
+					? `${p.brand_name} moved to Pitched`
+					: `${p.brand_name} updated`,
+			'check'
+		);
 	}
 
 	async function won(p: Pitch) {
@@ -488,7 +514,7 @@
 					{@const igH = handleOf(p)}
 					{@const age = ageInfo(p)}
 					{@const freshCard = stageFilter === 'new' && age.fresh}
-					{@const meta = isQueuedPitch(p) ? { t: goes(p), tone: 'ok' } : isNewPitch(p) ? { t: p.email ? 'Email ready' : 'IG DM', tone: p.email ? 'warn' : 'vio' } : LABEL[p.status]}
+					{@const meta = isQueuedPitch(p) ? { t: goes(p), tone: 'ok' } : isNewPitch(p) ? { t: p.email ? 'Email ready' : 'IG DM', tone: p.email ? 'warn' : 'vio' } : isPitchedCard(p) ? { t: p.dm_sent_at && !p.email ? 'DM pitched' : 'Pitched', tone: 'warn' } : LABEL[p.status]}
 					<article class="pt2-card pt2-brand" class:is-fresh={freshCard}>
 						<div class="pt2-bh">
 							<Mono name={p.brand_name} size="sm" />
@@ -527,20 +553,26 @@
 									</button>
 									{#if igH}
 										<button type="button" class="pt2-btn" onclick={() => dm(p)}>
-											<Icon name="insta" /><span>{p.dm_sent_at ? 'DM again' : 'DM'}</span>
+											<Icon name="insta" /><span>DM</span>
 										</button>
 									{/if}
 								{:else if igH}
 									<button type="button" class="pt2-neo sm" onclick={() => dm(p)}>
-										<Icon name="insta" /><span>{p.dm_sent_at ? 'DM again' : 'DM on IG'}</span>
+										<Icon name="insta" /><span>DM on IG</span>
 									</button>
 								{:else}
 									<button type="button" class="pt2-neo sm" onclick={() => (open = { ...p })}>
 										<Icon name="send" /><span>Pitch</span>
 									</button>
 								{/if}
-								<button type="button" class="pt2-btn" onclick={() => saveToWishlist(p)} title="Save to Wishlist for future reference">
-									<Icon name="pin" /><span>Wishlist</span>
+								<button type="button" class="pt2-btn" onclick={() => markPitched(p)}>
+									<Icon name="check" /><span>Mark pitched</span>
+								</button>
+								<button type="button" class="pt2-btn" onclick={() => setStatus(p, 'replied')}>
+									<Icon name="mail" /><span>Replied</span>
+								</button>
+								<button type="button" class="pt2-icbtn" onclick={() => saveToWishlist(p)} title="Save to Wishlist" aria-label="Save to Wishlist">
+									<Icon name="pin" />
 								</button>
 								<button type="button" class="pt2-icbtn" aria-label="Edit pitch" onclick={() => (open = { ...p })}>
 									<Icon name="edit" />
@@ -562,31 +594,24 @@
 										<Icon name="send" /><span>Pitch</span>
 									</button>
 								{/if}
+								<button type="button" class="pt2-btn" onclick={() => markPitched(p)}>
+									<Icon name="check" /><span>Mark pitched</span>
+								</button>
+								<button type="button" class="pt2-btn" onclick={() => setStatus(p, 'replied')}>
+									<Icon name="mail" /><span>Replied</span>
+								</button>
 								{#if igH && p.email}
 									<button type="button" class="pt2-btn" onclick={() => dm(p)}>
 										<Icon name="insta" /><span>DM</span>
 									</button>
 								{/if}
-								{#if !p.email}
-									<button type="button" class="pt2-btn" onclick={() => (open = { ...p })}>
-										<Icon name="edit" /><span>Edit</span>
-									</button>
-								{/if}
-							{:else if isQueuedPitch(p)}
-								{#if igH}
-									<button type="button" class="pt2-btn" onclick={() => dm(p)}>
-										<Icon name="insta" /><span>{p.dm_sent_at ? 'DM again' : 'DM'}</span>
-									</button>
-								{/if}
-								<button type="button" class="pt2-btn" onclick={() => saveToWishlist(p)}>
-									<Icon name="pin" /><span>Wishlist</span>
-								</button>
 								<button type="button" class="pt2-icbtn" aria-label="Edit pitch" onclick={() => (open = { ...p })}>
 									<Icon name="edit" />
 								</button>
-							{/if}
-
-							{#if p.status === 'sent'}
+							{:else if isQueuedPitch(p)}
+								<button type="button" class="pt2-btn" onclick={() => markPitched(p)}>
+									<Icon name="check" /><span>Mark pitched</span>
+								</button>
 								<button type="button" class="pt2-btn" onclick={() => setStatus(p, 'replied')}>
 									<Icon name="mail" /><span>Replied</span>
 								</button>
@@ -595,12 +620,31 @@
 										<Icon name="insta" /><span>{p.dm_sent_at ? 'DM again' : 'DM'}</span>
 									</button>
 								{/if}
-								<button type="button" class="pt2-neo sm" onclick={() => won(p)}>
-									<Icon name="check" /><span>Won</span>
+								<button type="button" class="pt2-icbtn" title="Save to Wishlist" aria-label="Save to Wishlist" onclick={() => saveToWishlist(p)}>
+									<Icon name="pin" />
 								</button>
-							{/if}
-
-							{#if p.status === 'replied'}
+								<button type="button" class="pt2-icbtn" aria-label="Edit pitch" onclick={() => (open = { ...p })}>
+									<Icon name="edit" />
+								</button>
+							{:else if isPitchedCard(p)}
+								<button type="button" class="pt2-neo sm" onclick={() => setStatus(p, 'replied')}>
+									<Icon name="mail" /><span>They replied</span>
+								</button>
+								<button type="button" class="pt2-btn" onclick={() => won(p)}>
+									<Icon name="check" /><span>Move to collab</span>
+								</button>
+								{#if igH}
+									<button type="button" class="pt2-btn" onclick={() => dm(p)}>
+										<Icon name="insta" /><span>{p.dm_sent_at ? 'DM again' : 'DM'}</span>
+									</button>
+								{/if}
+								<button type="button" class="pt2-icbtn" title="Save to Wishlist" aria-label="Save to Wishlist" onclick={() => saveToWishlist(p)}>
+									<Icon name="pin" />
+								</button>
+								<button type="button" class="pt2-icbtn" aria-label="Edit pitch" onclick={() => (open = { ...p })}>
+									<Icon name="edit" />
+								</button>
+							{:else if p.status === 'replied'}
 								<button type="button" class="pt2-neo sm" onclick={() => won(p)}>
 									<Icon name="check" /><span>Move to collab</span>
 								</button>
@@ -609,19 +653,15 @@
 										<Icon name="insta" /><span>DM</span>
 									</button>
 								{/if}
-							{/if}
-
-							{#if p.status === 'won' && p.collab_id}
+								<button type="button" class="pt2-icbtn" title="Save to Wishlist" aria-label="Save to Wishlist" onclick={() => saveToWishlist(p)}>
+									<Icon name="pin" />
+								</button>
+							{:else if p.status === 'won' && p.collab_id}
 								<button type="button" class="pt2-btn" onclick={() => (ui.openCollab = p.collab_id)}>
 									<Icon name="board" /><span>Open collab</span>
 								</button>
 							{/if}
 
-							{#if !isNewPitch(p) && !isQueuedPitch(p) && p.status !== 'won' && p.status !== 'idea' && p.status !== 'not_now'}
-								<button type="button" class="pt2-icbtn" title="Save to Wishlist" aria-label="Save to Wishlist" onclick={() => saveToWishlist(p)}>
-									<Icon name="pin" />
-								</button>
-							{/if}
 							{#if !isNewPitch(p)}
 								<button type="button" class="pt2-icbtn" title="Remove" aria-label="Remove" onclick={() => remove(p)}>
 									<Icon name="x" />
