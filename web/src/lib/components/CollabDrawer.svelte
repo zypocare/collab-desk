@@ -1087,7 +1087,21 @@
 									<button class="btn sm ghost" onclick={() => copyText(`${location.origin}/invoice/${inv.public_token}`, 'Invoice link copied')}><Icon name="copy" />Link</button>
 									{#if inv.status === 'sent' || inv.status === 'partly_paid'}
 										{@const late = !!inv.due_date && inv.due_date < todayIso()}
-										<a class="btn sm ghost wa" href={waShare(c.contact_phone, `Hi ${brandGreeting(c)}, ${late ? `a reminder: invoice ${inv.number} for ${inr(balanceDue(inv))} was due on ${fmt(inv.due_date)}` : `here's invoice ${inv.number} for ${inr(balanceDue(inv))}${inv.due_date ? `, due ${fmt(inv.due_date)}` : ''}`}. You can pay by UPI or bank transfer here: ${location.origin}/invoice/${inv.public_token}`)} target="_blank" rel="noopener"><Icon name="send" />WhatsApp</a>
+										<a
+		class="btn sm ghost wa"
+		href={waShare(
+			c.contact_phone,
+			`Hi ${brandGreeting(c)}! \uD83D\uDE0A\n\nHope you are doing great!\n\n${
+				late
+					? `Just a gentle reminder for invoice (${inv.number}) of ${inr(balanceDue(inv))}, which was due on ${fmt(inv.due_date)}.`
+					: `Sharing the invoice (${inv.number}) for ${inr(balanceDue(inv))}.`
+			} You can conveniently make the payment via UPI or bank transfer using the link below:\n\n${location.origin}/invoice/${inv.public_token}\n\nThank you for your support and trust. It was a pleasure working with you/team, and I look forward to many more collaborations!`
+		)}
+		target="_blank"
+		rel="noopener"
+	>
+		<Icon name="send" />WhatsApp
+	</a>
 									{/if}
 									{#if inv.status === 'sent' || inv.status === 'partly_paid'}
 										<button class="btn sm primary" onclick={() => (paymentOpen = inv)}><Icon name="wallet" />Record payment</button>
