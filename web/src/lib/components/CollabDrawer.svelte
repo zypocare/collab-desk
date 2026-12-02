@@ -1095,7 +1095,7 @@
 				late
 					? `Just a gentle reminder for invoice (${inv.number}) of ${inr(balanceDue(inv))}, which was due on ${fmt(inv.due_date)}.`
 					: `Sharing the invoice (${inv.number}) for ${inr(balanceDue(inv))}.`
-			} You can conveniently make the payment via UPI or bank transfer using the link below:\n\n${location.origin}/invoice/${inv.public_token}\n\nThank you for your support and trust. It was a pleasure working with you/team, and I look forward to many more collaborations!`
+			} You can conveniently make the payment via UPI or bank transfer using the link below:\n\n${location.origin}/invoice/${inv.public_token}\n\nThank you for your support and trust. It was a pleasure working with you/team, and I look forward to many more collaborations! \uD83D\uDE0A\uD83D\uDE4C\uD83C\uDFFB\u2728`
 		)}
 		target="_blank"
 		rel="noopener"
