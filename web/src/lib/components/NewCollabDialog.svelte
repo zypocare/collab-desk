@@ -309,7 +309,7 @@
 	);
 
 	// A reply in the Instagram chat as she adds it (they wrote in the last 24 hours, so it can go).
-	let reply = $state(!!fromIg);
+	let reply = $state(false);
 	let replyText = $state('');
 	let replyTouched = false;
 	$effect(() => {
