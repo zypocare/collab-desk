@@ -206,32 +206,32 @@ export function invoiceWaMessage(opts: {
 			: 'there';
 
 	const smile = '\u{1F60A}';
-	const heart = '\u2764\uFE0F';
+	const heart = '\uD83D\uDE0A\uD83D\uDE4C\uD83C\uDFFB\u2728';
 	const duePart = opts.dueText ? `, due ${opts.dueText}` : '';
 
 	if (opts.late) {
 		return [
 			`Hi ${who}! ${smile}`,
 			'',
-			`Hope you're all doing great!`,
+			`Hope you are doing great!`,
 			'',
 			`Just a gentle reminder regarding my invoice (${opts.invoiceNumber}) for ${opts.amountText}${opts.dueText ? `, which was due on ${opts.dueText}` : ''}. You can conveniently make the payment via UPI or bank transfer using the link below:`,
 			'',
 			opts.link,
 			'',
-			`Please let me know once it's processed. Thank you for your support and trust—it's always a pleasure working with your team! ${heart}`
+			`Please let me know once it is processed. Thank you for your support and trust. It was a pleasure working with you/team, and I look forward to many more collaborations! ${heart}`
 		].join('\n');
 	}
 
 	return [
 		`Hi ${who}! ${smile}`,
 		'',
-		`Hope you're all doing great!`,
+		`Hope you are doing great!`,
 		'',
 		`Sharing the invoice (${opts.invoiceNumber}) for ${opts.amountText}${duePart}. You can conveniently make the payment via UPI or bank transfer using the link below:`,
 		'',
 		opts.link,
 		'',
-		`Thank you for your support and trust. It's always a pleasure working with your team, and I look forward to many more collaborations! ${heart}`
+		`Thank you for your support and trust. It was a pleasure working with you/team, and I look forward to many more collaborations! ${heart}`
 	].join('\n');
 }
