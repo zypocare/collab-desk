@@ -1,7 +1,8 @@
 // Centralized industry-standard Instagram Engagement Rate calculations.
-// - Full ER (Today, My Page, Your Insights, Media Kit):
-//     Avg(Likes + Comments + Shares + Saves) across last 10 non-Story posts (3+ days old) ÷ Followers × 100.
-// - Public ER (Peer Benchmarks, apples-to-apples with competitors whose Shares & Saves are private):
+// - Full ER (Today, My Page, Your Insights, Media Kit, Brand Views):
+//     Engagement Rate by Reach (ERR) = Sum(Likes + Comments + Shares + Saves) ÷ Sum(Reach) × 100
+//     across the last 10 non-Story posts (3+ days old), falling back to follower-based ER if reach is unavailable.
+// - Public ER (Peer Benchmarks, apples-to-apples with competitors whose Reach, Shares & Saves are private):
 //     Avg(Likes + Comments) across last 10 non-Story posts (3+ days old) ÷ Followers × 100.
 
 export type EngagementPost = {
@@ -9,6 +10,7 @@ export type EngagementPost = {
 	comments?: number | null;
 	saves?: number | null;
 	shares?: number | null;
+	reach?: number | null;
 	interactions?: number | null;
 	media_type?: string | null;
 	product_type?: string | null;
@@ -17,6 +19,12 @@ export type EngagementPost = {
 
 export const ENGAGEMENT_POST_LIMIT = 10;
 const SETTLE_MS = 3 * 24 * 60 * 60 * 1000;
+
+function postInteractions(p: EngagementPost): number {
+	return p.interactions != null
+		? Number(p.interactions)
+		: Number(p.likes ?? 0) + Number(p.comments ?? 0) + Number(p.saves ?? 0) + Number(p.shares ?? 0);
+}
 
 function recentSettledFeed(posts: EngagementPost[] | null | undefined, limit: number): EngagementPost[] {
 	if (!Array.isArray(posts) || !posts.length) return [];
@@ -38,24 +46,25 @@ function recentSettledFeed(posts: EngagementPost[] | null | undefined, limit: nu
 	return (settled.length ? settled : nonStory).slice(0, limit);
 }
 
-/** Industry-standard connected Insights ER: Avg(Likes + Comments + Shares + Saves) on last 10 settled posts ÷ Followers × 100. */
+/** Industry-standard connected Insights ERR: Sum(Likes + Comments + Shares + Saves) ÷ Sum(Reach) × 100 on last 10 settled posts. */
 export function calcEngagementRate(
 	posts: EngagementPost[] | null | undefined,
-	followers: number | null | undefined,
+	followers?: number | null,
 	limit = ENGAGEMENT_POST_LIMIT
 ): number | null {
-	const f = Number(followers ?? 0);
-	if (!Number.isFinite(f) || f <= 0) return null;
 	const feed = recentSettledFeed(posts, limit);
 	if (!feed.length) return null;
-	const avgInteractions =
-		feed.reduce((sum, p) => {
-			const total =
-				p.interactions != null
-					? Number(p.interactions)
-					: Number(p.likes ?? 0) + Number(p.comments ?? 0) + Number(p.saves ?? 0) + Number(p.shares ?? 0);
-			return sum + total;
-		}, 0) / feed.length;
+
+	const withReach = feed.filter((p) => Number(p.reach ?? 0) > 0);
+	if (withReach.length) {
+		const totalInter = withReach.reduce((sum, p) => sum + postInteractions(p), 0);
+		const totalReach = withReach.reduce((sum, p) => sum + Number(p.reach ?? 0), 0);
+		if (totalReach > 0) return Math.round((totalInter / totalReach) * 10000) / 100;
+	}
+
+	const f = Number(followers ?? 0);
+	if (!Number.isFinite(f) || f <= 0) return null;
+	const avgInteractions = feed.reduce((sum, p) => sum + postInteractions(p), 0) / feed.length;
 	return Math.round((avgInteractions / f) * 10000) / 100;
 }
 

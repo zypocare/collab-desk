@@ -134,16 +134,27 @@ export async function runSync(db: SupabaseClient, creator: number, opts: SyncOpt
     const { count: removed } = await others;
     if (removed) summary.removed_other_account = removed;
 
-    // 4. Centralized industry-standard Engagement Rate from the last 10 non-Story posts:
-    // Avg(Likes + Comments + Shares + Saves) ÷ Followers × 100.
+    // 4. Centralized industry-standard Engagement Rate by Reach (ERR) from the last 10 settled non-Story posts:
+    // Sum(Likes + Comments + Shares + Saves) ÷ Sum(Reach) × 100 (falling back to Followers if reach is unavailable).
     const settledBefore = new Date(Date.now() - SETTLE).toISOString();
     const { data: last10 } = await db.from('ig_media').select('views, reach, interactions, likes, comments, saves, shares').eq('creator_id', creator).neq('product_type', 'STORY').neq('media_type', 'STORY').lt('posted_at', settledBefore).order('posted_at', { ascending: false }).limit(10);
     const avg = (xs: (number | null)[]) => {
       const v = xs.filter((x): x is number => typeof x === 'number');
       return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
     };
-    const avgInteractions = avg((last10 ?? []).map((r) => r.interactions ?? (r.likes === null && r.comments === null ? null : (r.likes ?? 0) + (r.comments ?? 0) + (r.saves ?? 0) + (r.shares ?? 0))));
-    const engagement = avgInteractions !== null && p.followers_count ? Math.round((avgInteractions / p.followers_count) * 10000) / 100 : null;
+    const rowInter = (r: { interactions: number | null; likes: number | null; comments: number | null; saves: number | null; shares: number | null }) =>
+      r.interactions ?? (r.likes === null && r.comments === null ? null : (r.likes ?? 0) + (r.comments ?? 0) + (r.saves ?? 0) + (r.shares ?? 0));
+    const calcErr = (rows: { reach: number | null; interactions: number | null; likes: number | null; comments: number | null; saves: number | null; shares: number | null }[]) => {
+      const withReach = rows.filter((r) => typeof r.reach === 'number' && r.reach > 0 && rowInter(r) !== null);
+      if (withReach.length) {
+        const totInter = withReach.reduce((a, r) => a + (rowInter(r) ?? 0), 0);
+        const totReach = withReach.reduce((a, r) => a + (r.reach ?? 0), 0);
+        if (totReach > 0) return Math.round((totInter / totReach) * 10000) / 100;
+      }
+      const avgInter = avg(rows.map(rowInter));
+      return avgInter !== null && p.followers_count ? Math.round((avgInter / p.followers_count) * 10000) / 100 : null;
+    };
+    const engagement = calcErr(last10 ?? []);
     const avgViews = avg((last10 ?? []).map((r) => r.views));
     const avgReach = avg((last10 ?? []).map((r) => r.reach));
 
@@ -181,7 +192,7 @@ export async function runSync(db: SupabaseClient, creator: number, opts: SyncOpt
         avg_watch_ms: round(avg(xs.map((r) => r.avg_watch_ms))),
         save_rate: round(avg(withReach.filter((r) => r.saves !== null).map((r) => (r.saves! / r.reach!) * 100)), 2),
         share_rate: round(avg(withReach.filter((r) => r.shares !== null).map((r) => (r.shares! / r.reach!) * 100)), 2),
-        er: inter !== null && p.followers_count ? Math.round((inter / p.followers_count) * 10000) / 100 : null,
+        er: calcErr(xs),
       };
     };
     // Feed posts younger than 3 days are left out (their reach is still growing). Stories keep the figures

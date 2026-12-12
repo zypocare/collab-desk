@@ -104,7 +104,7 @@
 		<div class="l-hi">
 			<span class="l-eb">{T.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}{waiting.length ? ` · ${waiting.length} waiting on you` : ''}</span>
 			<h1>{greet}, <em>{who}</em></h1>
-			<ProfileEngagement insights={brandIg.data?.insights} />
+			<ProfileEngagement rate={brandIg.data?.engagement_rate ?? null} posts={brandIg.data?.media ?? null} followers={brandIg.data?.followers ?? null} insights={brandIg.data?.insights} />
 		</div>
 		<a class="l-search" href="/brand/explore">
 			<Icon name="search" /><span>search “{hint}”</span><kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>

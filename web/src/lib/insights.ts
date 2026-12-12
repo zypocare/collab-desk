@@ -83,14 +83,14 @@ export function audienceSummary(demo: PublicInsights['demographics']): string[] 
 export function benchmark(followers: number | null, er: number | null) {
 	if (!followers || er === null) return null;
 	const tiers = [
-		{ max: 1e4, label: 'under 10K', typical: '2–4%', low: 2, good: 4 },
-		{ max: 5e4, label: '10K–50K', typical: '1–3%', low: 1, good: 3 },
-		{ max: 1e5, label: '50K–100K', typical: '1–2%', low: 1, good: 2.5 },
-		{ max: Infinity, label: '100K+', typical: '0.5–1.5%', low: 0.5, good: 2 }
+		{ max: 1e4, label: 'under 10K', typical: '4–8%', low: 4, good: 8 },
+		{ max: 5e4, label: '10K–50K', typical: '3–6%', low: 3, good: 6 },
+		{ max: 1e5, label: '50K–100K', typical: '2.5–5%', low: 2.5, good: 5 },
+		{ max: Infinity, label: '100K+', typical: '2–4%', low: 2, good: 4 }
 	];
 	const t = tiers.find((x) => followers < x.max)!;
 	const verdict = er >= t.good ? 'Above average' : er >= t.low ? 'Average' : null;
-	return verdict ? `${verdict} engagement for ${t.label} accounts: ${er}% across all posts (typical ${t.typical})` : null;
+	return verdict ? `${verdict} engagement by reach for ${t.label} accounts: ${er}% (typical ${t.typical})` : null;
 }
 
 /** "Sponsored posts reach 92% of a regular post's audience" from the typical post of each. */
@@ -144,8 +144,8 @@ export function insightKpis(d: PublicInsights): Kpi[] {
 		{ k: 'Accounts reached', v: reachOk(t) ? t.reach : undefined, sub: '30 days', ch: reachOk(pv) ? change(t.reach, pv.reach) : null },
 		{ k: 'Views', v: t.views, sub: '30 days', ch: change(t.views, pv.views) },
 		{ k: 'Accounts engaged', v: t.accounts_engaged, sub: '30 days', ch: change(t.accounts_engaged, pv.accounts_engaged) },
-		// Centralized industry-standard Engagement Rate across the last 10 non-Story posts.
-		{ k: 'Engagement rate', v: d.engagement_rate ?? f?.reels?.er, sub: 'Last 10 posts', ch: null, pct: true },
+		// Centralized industry-standard Engagement Rate by Reach (ERR) across the last 10 non-Story posts.
+		{ k: 'Engagement rate', v: d.engagement_rate ?? f?.reels?.er, sub: 'Last 10 posts · by reach', ch: null, pct: true },
 		{ k: 'Interactions', v: t.total_interactions, sub: '30 days', ch: change(t.total_interactions, pv.total_interactions) },
 		{ k: 'Avg. Reel views', v: f?.reels.avg_views ?? d.avg_views, sub: f?.reels.posts ? `based on ${basedOn(f.reels)} Reel${basedOn(f.reels) === 1 ? '' : 's'}` : 'recent posts', ch: null },
 		// How long people watch a Reel, on average per view (from Instagram).

@@ -112,7 +112,7 @@ export async function mediaKitPdf(p: PublicPage, link: string, ins: PublicInsigh
 	// ---- stat tiles ----
 	const stats = [
 		{ v: ig?.followers ? compact(ig.followers) : p.followers, k: 'Followers' },
-		{ v: ig?.engagement_rate != null ? `${ig.engagement_rate}%` : p.engagement, k: 'Avg. engagement' },
+		{ v: ig?.engagement_rate != null ? `${+Number(ig.engagement_rate).toFixed(2)}%` : p.engagement, k: 'Engagement by reach' },
 		{ v: ig?.avg_views ? compact(ig.avg_views) : '', k: 'Avg. views per post' },
 		{ v: ig?.avg_reach ? compact(ig.avg_reach) : '', k: 'Avg. reach per post' }
 	].filter((s) => s.v);
@@ -326,7 +326,7 @@ async function insightsPages(doc: PDFDocument, p: PublicPage, d: PublicInsights,
 	if (formats.length) {
 		need(30 + formats.length * 18 + 20);
 		const top = y;
-		label('By format · last 12 of each, excluding posts from the last 3 days.', M, top);
+		label('By format · last 10 of each, excluding posts from the last 3 days (ER by reach).', M, top);
 		// Right edges of the number columns.
 		const cx = [M, 0.25, 0.36, 0.47, 0.58, 0.69, 0.86, 1].map((f, i) => (i === 0 ? M : M + CW * f));
 		let yy = top - 18;

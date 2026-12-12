@@ -83,7 +83,7 @@
 			{#if city || creators}
 				<span class="pf-meta">{[city, creators ? `works with ${creators} creator${creators === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')}</span>
 			{/if}
-			<ProfileEngagement insights={g?.insights} />
+			<ProfileEngagement rate={g?.engagement_rate ?? null} posts={g?.media ?? null} followers={g?.followers ?? null} insights={g?.insights} />
 			<div class="pf-link-row">
 				{#if g}
 					<span class="pf-preview-pill"><Icon name="shield" />@{g.username}</span>

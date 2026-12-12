@@ -552,7 +552,7 @@ export const ARTICLES: Article[] = [
 		body: [
 			{ p: 'Grow › All your insights shows your full Instagram numbers in the same layout brands see on your public insights page, even if you hide certain sections from brands.' },
 			{ list: [
-				'One consistent Engagement Rate everywhere: Today, My page, Your Insights and Peer Benchmarks all use the exact same industry-standard formula — average (Likes + Comments + Shares + Saves) across your last 10 non-Story posts that are at least 3 days old, divided by your Followers × 100.',
+				'One consistent Engagement Rate everywhere: Today, My page, Your Insights, Media Kit and brand views all use Engagement Rate by Reach (ERR) — total (Likes + Comments + Shares + Saves) divided by total Reach × 100 across your last 10 non-Story posts that are at least 3 days old.',
 				'Why 3+ days old? Brand-new posts are still gathering reach and saves; waiting 3 days keeps a fresh upload from dragging down your average.',
 				'Top Reel highlight: on Today, tapping the Top Reel story ring opens your winning Reel’s cover thumbnail, posted date, linked collab brand tag, caption and a direct Instagram link.'
 			] },
@@ -713,7 +713,7 @@ export const ARTICLES: Article[] = [
 		keywords: ['brand profile', 'instagram', 'insights', 'grow', 'sync', 'engagement rate', 'views', 'analytics'],
 		body: [
 			{ p: 'With Instagram connected, Miracle syncs your brand’s own account every night (or tap Sync now): recent posts and their numbers, the last 30 days against the 30 before, averages per format, and what creator collaborations contributed.' },
-			{ p: 'Engagement rates across creator profiles you view in Explore, unlocked dossiers and active requests stay synced to the same settled 10-post formula (Likes + Comments + Shares + Saves on posts 3+ days old ÷ Followers), so you can compare creators apples-to-apples.' },
+			{ p: 'Engagement rates across creator profiles you view in Explore, unlocked dossiers, media kits and active requests stay synced to the same settled 10-post Engagement Rate by Reach formula (Likes + Comments + Shares + Saves ÷ Reach × 100 on posts 3+ days old), so you can compare creators apples-to-apples.' },
 			{ tip: 'Want to check a creator’s cost-per-view or profile health before reaching out? Use the free CPV Calculator and Profile Review tools.' }
 		],
 		links: [{ label: 'Brand Grow', href: '/brand/grow' }, { label: 'Brand Insights', href: '/brand/grow/insights' }]

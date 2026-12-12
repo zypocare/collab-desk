@@ -70,18 +70,26 @@ export async function runBrandSync(db: SupabaseClient, owner: string) {
     const settled = posts.filter((r) => Date.now() - Date.parse(r.posted_at) > SETTLE);
     const stats = (xs: Post[]) => {
       const inter = avg(xs.map((r) => r.interactions));
+      const withReach = xs.filter((r) => typeof r.reach === 'number' && r.reach > 0 && typeof r.interactions === 'number');
+      const totInter = withReach.reduce((a, r) => a + (r.interactions ?? 0), 0);
+      const totReach = withReach.reduce((a, r) => a + (r.reach ?? 0), 0);
+      const er = totReach > 0
+        ? Math.round((totInter / totReach) * 10000) / 100
+        : inter !== null && p.followers_count
+          ? Math.round((inter / p.followers_count) * 10000) / 100
+          : null;
       return {
         posts: xs.length, avg_views: round(avg(xs.map((r) => r.views))), avg_reach: round(avg(xs.map((r) => r.reach))), avg_interactions: round(inter),
-        er: inter !== null && p.followers_count ? Math.round((inter / p.followers_count) * 10000) / 100 : null,
+        er,
       };
     };
     const isReel = (r: Post) => r.product_type === 'REELS' || r.media_type === 'VIDEO';
     const formats = {
-      reels: stats(settled.filter(isReel).slice(0, 12)),
-      carousels: stats(settled.filter((r) => r.media_type === 'CAROUSEL_ALBUM').slice(0, 12)),
-      photos: stats(settled.filter((r) => r.media_type === 'IMAGE').slice(0, 12)),
+      reels: stats(settled.filter(isReel).slice(0, 10)),
+      carousels: stats(settled.filter((r) => r.media_type === 'CAROUSEL_ALBUM').slice(0, 10)),
+      photos: stats(settled.filter((r) => r.media_type === 'IMAGE').slice(0, 10)),
     };
-    const all = stats(settled.slice(0, 12));
+    const all = stats(settled.slice(0, 10));
 
     // 5. The last 30 days against the 30 before, and follower growth.
     const now = new Date();
@@ -110,7 +118,7 @@ export async function runBrandSync(db: SupabaseClient, owner: string) {
 
     const { error } = await db.from('brand_ig').update({
       ig_user_id: p.user_id, username: p.username, name: p.name ?? '', picture: p.profile_picture_url ?? '', followers: p.followers_count, media_count: p.media_count,
-      media: posts, history, insights, demographics, ...(stale ? { demographics_at: now.toISOString() } : {}), engagement_rate: formats.reels.er ?? all.er,
+      media: posts, history, insights, demographics, ...(stale ? { demographics_at: now.toISOString() } : {}), engagement_rate: all.er ?? formats.reels.er,
       synced_at: now.toISOString(), last_error: '',
     }).eq('owner', owner);
     if (error) throw new Error(error.message);

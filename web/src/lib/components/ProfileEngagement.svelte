@@ -1,7 +1,6 @@
 <script lang="ts">
 	import { calcEngagementRate, erText, type EngagementPost } from '../engagement';
 	import { engagedShare, type InsightsData } from '../insights';
-	import { compact } from '../util';
 	import Icon from './Icon.svelte';
 
 	let {
@@ -34,12 +33,12 @@
 	<details class="audience-rate" class:badge>
 		<summary>
 			<span class="rate"><strong>{shown}</strong> engagement rate</span>
-			<small>{finalRate !== null ? 'Last 10 posts · Instagram' : badge ? 'Last 30 days' : 'Last 30 days · Instagram'}</small>
+			<small>{finalRate !== null ? (badge ? 'Last 10 posts · by reach' : 'Last 10 posts · by reach · Instagram') : badge ? 'Last 30 days' : 'Last 30 days · Instagram'}</small>
 			<Icon name="chevD" />
 		</summary>
 		{#if finalRate !== null}
 			<p>
-				Avg (Likes + Comments + Shares + Saves) across last 10 posts (3+ days old) ÷ {followers ? `${compact(followers)} followers` : 'Followers'} × 100 = {shown}
+				Total (Likes + Comments + Shares + Saves) ÷ Total Reach across last 10 posts (3+ days old) × 100 = {shown}
 			</p>
 		{:else if legacy}
 			<p>{legacy.engaged.toLocaleString('en-IN')} accounts engaged ÷ {legacy.reached.toLocaleString('en-IN')} accounts reached × 100 = {legacy.percent}%</p>
