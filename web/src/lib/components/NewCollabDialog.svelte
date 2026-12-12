@@ -241,7 +241,15 @@
 		const p = parsed;
 		if (!p) return;
 		if (p.type) f.type = p.type;
-		if (p.deliverables.length) f.deliv = p.deliverables.map((d) => ({ kind: d.kind, qty: d.qty }));
+		if (p.deliverables.length) {
+			const byKind = new Map<string, number>();
+			for (const d of p.deliverables) {
+				if (!d?.kind) continue;
+				const n = Math.round(Number(d.qty)) || 0;
+				if (n > 0) byKind.set(d.kind, Math.min(20, (byKind.get(d.kind) ?? 0) + n));
+			}
+			if (byKind.size) f.deliv = [...byKind].map(([kind, qty]) => ({ kind, qty }));
+		}
 		f.fee = p.fee || 0;
 		f.product = p.product || '';
 		f.productValue = p.productValue || 0;
@@ -583,7 +591,7 @@
 								<button type="button" class="nc-sb" aria-label="One more {d.kind}" onclick={() => qty(d.kind, 1)}>+</button>
 							</div>
 						{/each}
-						{#if more.length}<div class="nc-step nc-more-k">{#each more as k (k)}<button type="button" class="nc-chip" onclick={() => f.deliv.push({ kind: k, qty: 1 })}>+ {k}</button>{/each}</div>{/if}
+						{#if more.length}<div class="nc-step nc-more-k">{#each more as k (k)}<button type="button" class="nc-chip" onclick={() => !f.deliv.some((d) => d.kind === k) && f.deliv.push({ kind: k, qty: 1 })}>+ {k}</button>{/each}</div>{/if}
 					</div>
 				</div>
 				{#if paidPart}

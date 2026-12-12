@@ -56,7 +56,14 @@ export function mergeDm(base: Parsed | null, f: DmFields | null): Parsed | null 
 	if (!f) return base;
 	const b: Parsed = base ?? { brand: '', instagram: '', email: '', phone: '', contact: '', type: null, fee: 0, product: '', productValue: 0, deliverables: [], preferredLive: '', usage: '', brief: '' };
 	const type = f.type === 'paid' || f.type === 'hybrid' || f.type === 'barter' ? f.type : null;
-	const deliv = (f.deliverables ?? []).filter((d) => KINDS.includes(d.kind) && Number(d.qty) > 0).map((d) => ({ kind: d.kind, qty: Math.round(Number(d.qty)) }));
+	const delivMap = new Map<string, number>();
+	for (const d of f.deliverables ?? []) {
+		const n = Math.round(Number(d?.qty));
+		if (d && KINDS.includes(d.kind) && n > 0) {
+			delivMap.set(d.kind, Math.min(20, (delivMap.get(d.kind) ?? 0) + n));
+		}
+	}
+	const deliv = [...delivMap].map(([kind, qty]) => ({ kind, qty }));
 	return {
 		brand: f.brand?.trim() || b.brand,
 		instagram: (f.instagram ?? '').replace(/^@/, '').trim() || b.instagram,
